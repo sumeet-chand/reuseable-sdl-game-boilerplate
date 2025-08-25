@@ -1,0 +1,452 @@
+# name: test and release software
+
+# on:
+#   push:
+#     branches:
+#       - main
+
+# jobs:
+#   build_and_test_windows:
+#     runs-on: windows-latest
+#     timeout-minutes: 60
+
+#     steps:
+#     - name: Checkout repository
+#       uses: actions/checkout@v4
+
+#     - name: Set up MSYS2
+#       uses: msys2/setup-msys2@v2
+#       with:
+#         msystem: MINGW64
+#         update: true
+
+#     - name: Install dependencies
+#       shell: msys2 {0}
+#       run: |
+#         pacman -Syu --noconfirm &&
+#           pacman -S --noconfirm mingw-w64-x86_64-toolchain \
+#             mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_image mingw-w64-x86_64-SDL2_mixer \
+#             mingw-w64-x86_64-SDL2_ttf mingw-w64-x86_64-boost mingw-w64-x86_64-curl-winssl \
+#             mingw-w64-x86_64-gtest make git
+
+#     - name: Check C compiler
+#       shell: msys2 {0}
+#       run: |
+#         echo "#include <stdio.h>" > test.c
+#         echo 'int main() { printf("Hello, world!\\n"); return 0; }' >> test.c
+#         gcc -o test test.c
+#         ./test
+
+#     - name: Print MSYS2 variables
+#       shell: msys2 {0}
+#       run: |
+#         # For troubleshooting e.g. Running these commands locally to match the remote
+#         echo "PATH: $PATH"
+#         echo "MSYSTEM: $MSYSTEM"
+#         echo "MINGW_PACKAGE_PREFIX: $MINGW_PACKAGE_PREFIX"
+#         gcc --version
+#         g++ --version
+#         where gcc
+
+#     - name: Copy dependencies DLLs
+#       shell: msys2 {0}
+#       run: |
+#         cp /mingw64/bin/libboost_system-mt.dll "D:/a/BubbleUp/BubbleUp/"
+#         cp /mingw64/bin/SDL2.dll "D:/a/BubbleUp/BubbleUp/"
+#         cp /mingw64/bin/SDL2_image.dll "D:/a/BubbleUp/BubbleUp/"
+#         cp /mingw64/bin/SDL2_mixer.dll "D:/a/BubbleUp/BubbleUp/"
+#         cp /mingw64/bin/SDL2_ttf.dll "D:/a/BubbleUp/BubbleUp/"
+#         cp /mingw64/bin/libcurl-4.dll "D:/a/BubbleUp/BubbleUp/"
+#         # google test has no dll header only, and -link lib during compile
+
+
+#     - name: Compile test binary
+#       shell: bash
+#       run: |
+#         g++ \
+#         -fdiagnostics-color=always \
+#         -I"${{ github.workspace }}/headers" \
+#         -I"${{ github.workspace }}/headers/buttons" \
+#         -I"${{ github.workspace }}/headers/entities" \
+#         -ID:/a/_temp/msys64/mingw64/include \
+#         -g \
+#         "${{ github.workspace }}/tests/testcases.cpp" \
+#         "${{ github.workspace }}/src/"*.cpp \
+#         "${{ github.workspace }}/src/buttons/"*.cpp \
+#         "${{ github.workspace }}/src/entities/"*.cpp \
+#         -o \
+#         "${{ github.workspace }}/tests/testcases.exe" \
+#         -LD:/a/_temp/msys64/mingw64/lib \
+#         -lboost_system-mt \
+#         -lws2_32 \
+#         -lmingw32 \
+#         -lSDL2main \
+#         -lSDL2 \
+#         -lSDL2_image \
+#         -lSDL2_ttf \
+#         -lSDL2_mixer \
+#         -lgtest \
+#         -lgtest_main \
+#         -lcurl \
+#         -lboost_system-mt \
+#         -lws2_32 \
+#         -lmingw32 \
+#         -lSDL2main \
+#         -lSDL2 \
+#         -lSDL2_image \
+#         -lSDL2_ttf \
+#         -lSDL2_mixer \
+#         -lgtest \
+#         -lgtest_main \
+#         -lcurl \
+
+#     - name: Test test binary
+#       run: |
+#         cd tests
+#         mv testcases.exe ..
+#         cd ..
+#         ./testcases
+
+#     - name: Compile final binary
+#       run: |
+#         g++ \
+#         -fdiagnostics-color=always \
+#         -I"${{ github.workspace }}/headers" \
+#         -I"${{ github.workspace }}/headers/buttons" \
+#         -I"${{ github.workspace }}/headers/entities" \
+#         -ID:/a/_temp/msys64/mingw64/include \
+#         -g \
+#         "${{ github.workspace }}/main.cpp" \
+#         "${{ github.workspace }}/src/"*.cpp \
+#         "${{ github.workspace }}/src/buttons/"*.cpp \
+#         "${{ github.workspace }}/src/entities/"*.cpp \
+#         -o \
+#         "${{ github.workspace }}/main.exe" \
+#         -LD:/a/_temp/msys64/mingw64/lib \
+#         -lboost_system-mt \
+#         -lws2_32 \
+#         -lmingw32 \
+#         -lSDL2main \
+#         -lSDL2 \
+#         -lSDL2_image \
+#         -lSDL2_ttf \
+#         -lSDL2_mixer \
+#         -lgtest \
+#         -lgtest_main \
+#         -lcurl \
+#         -lboost_system-mt \
+#         -lws2_32 \
+#         -lmingw32 \
+#         -lSDL2main \
+#         -lSDL2 \
+#         -lSDL2_image \
+#         -lSDL2_ttf \
+#         -lSDL2_mixer \
+#         -lgtest \
+#         -lgtest_main \
+#         -lcurl \
+#       if: success()
+
+#     - name: Package artifacts
+#       run: |
+#         New-Item -ItemType Directory -Path "dist/windows" -Force
+#         Copy-Item -Path "assets" -Destination "dist/windows" -Recurse
+#         Copy-Item -Path "docs" -Destination "dist/windows" -Recurse
+#         Copy-Item -Path "etc" -Destination "dist/windows" -Recurse
+#         Copy-Item -Path "headers" -Destination "dist/windows" -Recurse
+#         Copy-Item -Path "src" -Destination "dist/windows" -Recurse
+#         Copy-Item -Path "main.exe" -Destination "dist/windows"
+#         Copy-Item -Path "CREDITS.md" -Destination "dist/windows"
+#         Copy-Item -Path "game_log.txt" -Destination "dist/windows"
+#         Copy-Item -Path "libboost_system-mt.dll" -Destination "dist/windows"
+#         Copy-Item -Path "libcurl-4.dll" -Destination "dist/windows"
+#         Copy-Item -Path "LICENSE" -Destination "dist/windows"
+#         Copy-Item -Path "README.md" -Destination "dist/windows"
+#         Copy-Item -Path "SDL2.dll" -Destination "dist/windows"
+#         Copy-Item -Path "SDL2_image.dll" -Destination "dist/windows"
+#         Copy-Item -Path "SDL2_mixer.dll" -Destination "dist/windows"
+#         Copy-Item -Path "SDL2_ttf.dll" -Destination "dist/windows"
+#         Compress-Archive -Path "dist/windows/*" -DestinationPath "dist/reuseable-sdl-boilerplate-windows.zip"
+
+#     - name: Upload artifact
+#       uses: actions/upload-artifact@v2
+#       with:
+#         name: windows-zip
+#         path: dist/reuseable-sdl-boilerplate-windows.zip
+
+#   build_and_test_macos:
+#     runs-on: macos-latest
+#     timeout-minutes: 60
+
+#     steps:
+#     - name: Checkout repository
+#       uses: actions/checkout@v4
+
+#     - name: Install dependencies
+#       run: |
+#         brew install gcc boost googletest sdl2 sdl2_image sdl2_mixer sdl2_ttf
+
+#     - name: Compile test binary 
+#       run: |
+#         clang++ \
+#         -fcolor-diagnostics \
+#         -fansi-escape-codes \
+#         -std=c++17 \
+#         -stdlib=libc++ \
+#         -I/opt/homebrew/include \
+#         -I"${{ github.workspace }}/headers" \
+#         -I"${{ github.workspace }}/headers/buttons" \
+#         -I"${{ github.workspace }}/headers/entities" \
+#         -g \
+#         "${{ github.workspace }}/tests/testcases.cpp" \
+#         "${{ github.workspace }}/src/"*.cpp \
+#         "${{ github.workspace }}/src/buttons/"*.cpp \
+#         "${{ github.workspace }}/src/entities/"*.cpp \
+#         -o \
+#         "${{ github.workspace }}/tests/testcases" \
+#         -L/opt/homebrew/lib \
+#         -lboost_system \
+#         -lSDL2 \
+#         -lSDL2_image \
+#         -lSDL2_ttf \
+#         -lSDL2_mixer \
+#         -lcurl \
+
+#     - name: Test test binary 
+#       run: |
+#         cd tests
+#         mv testcases ..
+#         cd ..
+#         ./testcases
+
+#     - name: Compile final binary
+#       run: |
+#         clang++ \
+#         -fcolor-diagnostics \
+#         -fansi-escape-codes \
+#         -std=c++17 \
+#         -stdlib=libc++ \
+#         -I/opt/homebrew/include \
+#         -I"${{ github.workspace }}/headers" \
+#         -I"${{ github.workspace }}/headers/buttons" \
+#         -I"${{ github.workspace }}/headers/entities" \
+#         -g \
+#         "${{ github.workspace }}/main.cpp" \
+#         "${{ github.workspace }}/src/"*.cpp \
+#         "${{ github.workspace }}/src/buttons/"*.cpp \
+#         "${{ github.workspace }}/src/entities/"*.cpp \
+#         -o \
+#         "${{ github.workspace }}/main" \
+#         -L/opt/homebrew/lib \
+#         -lboost_system \
+#         -lSDL2 \
+#         -lSDL2_image \
+#         -lSDL2_ttf \
+#         -lSDL2_mixer \
+#         -lgtest \
+#         -lcurl \
+#         if: success()
+
+#         - name: Package artifacts
+#         run: |
+#         mkdir -p dist/macos
+#         cp -r assets dist/macos/
+#         cp -r docs dist/macos/
+#         cp -r etc dist/macos/
+#         cp -r headers dist/macos/
+#         cp -r src dist/macos/
+#         cp main dist/macos/
+#         cp CREDITS.md dist/macos/
+#         cp game_log.txt dist/macos/
+#         cp LICENSE dist/macos/
+#         cp README.md dist/macos/
+#         zip -r dist/reuseable-sdl-boilerplate-macos.zip dist/macos/*
+
+#     - name: Upload artifact
+#       uses: actions/upload-artifact@v2
+#       with:
+#         name: macos-zip
+#         path: dist/reuseable-sdl-boilerplate-macos.zip
+
+#   build_and_test_linux:
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 60
+
+#     steps:
+#       - name: Checkout repository
+#         uses: actions/checkout@v4
+
+#       - name: Install build dependencies
+#         run: |
+#           sudo apt update
+#           sudo apt install -y build-essential g++ libboost-all-dev libcurl4-gnutls-dev libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev googletest libgtest-dev
+
+#       - name: Compile test binary
+#         run: |
+#           g++ \
+#           -std=c++17 \
+#           -I"${{ github.workspace }}/headers" \
+#           -I"${{ github.workspace }}/headers/buttons" \
+#           -I"${{ github.workspace }}/headers/entities" \
+#           -I/usr/include \
+#           -I/usr/include/x86_64-linux-gnu \
+#           -g \
+#           "${{ github.workspace }}/tests/testcases.cpp" \
+#           "${{ github.workspace }}/src/"*.cpp \
+#           "${{ github.workspace }}/src/buttons/"*.cpp \
+#           "${{ github.workspace }}/src/entities/"*.cpp \
+#           -o \
+#           "${{ github.workspace }}/tests/testcases" \
+#           -I/usr/include \
+#           -L/usr/lib \
+#           -lboost_system \
+#           -lSDL2 \
+#           -lSDL2_image \
+#           -lSDL2_ttf \
+#           -lSDL2_mixer \
+#           -lgtest \
+#           -lcurl \
+
+#       - name: Check if running on headless display
+#         id: check_headless
+#         run: |
+#           if status=$(sudo systemctl status display-manager 2>/dev/null); then
+#             if [[ $status == *"Unit display-manager.service could not be found."* ]]; then
+#               echo "::set-output name=headless::true"
+#             else
+#               echo "::set-output name=headless::false"
+#             fi
+#           else
+#             echo "::set-output name=headless::false"
+#           fi
+
+#       - name: Test test binary
+#         if: steps.check_headless.outputs.headless != 'true'
+#         run: |
+#           cd tests
+#           mv testcases ..
+#           cd ..
+#           ./testcases
+
+#       - name: Compile final binary
+#         run: |
+#           g++ \
+#           -std=c++17 \
+#           -I"${{ github.workspace }}/headers" \
+#           -I"${{ github.workspace }}/headers/buttons" \
+#           -I"${{ github.workspace }}/headers/entities" \
+#           -I/usr/include \
+#           -I/usr/include/x86_64-linux-gnu \
+#           -g \
+#           "${{ github.workspace }}/main.cpp" \
+#           "${{ github.workspace }}/src/"*.cpp \
+#           "${{ github.workspace }}/src/buttons/"*.cpp \
+#           "${{ github.workspace }}/src/entities/"*.cpp \
+#           -o \
+#           "${{ github.workspace }}/main" \
+#           -I/usr/include \
+#           -L/usr/lib \
+#           -lboost_system \
+#           -lSDL2 \
+#           -lSDL2_image \
+#           -lSDL2_ttf \
+#           -lSDL2_mixer \
+#           -lgtest \
+#           -lcurl \
+#           -lboost_system \
+#           -lSDL2 \
+#           -lSDL2_image \
+#           -lSDL2_ttf \
+#           -lSDL2_mixer \
+#           -lgtest \
+#           -lcurl \
+#         if: success()
+
+#       - name: Package artifacts
+#         run: |
+#           mkdir -p dist/linux
+#           cp -r assets dist/linux/
+#           cp -r docs dist/linux/
+#           cp -r etc dist/linux/
+#           cp -r headers dist/linux/
+#           cp -r src dist/linux/
+#           cp main dist/linux/
+#           cp CREDITS.md dist/linux/
+#           cp game_log.txt dist/linux/
+#           cp LICENSE dist/linux/
+#           cp README.md dist/linux/
+#           zip -r dist/reuseable-sdl-boilerplate-linux.zip dist/linux/*
+
+#       - name: Upload artifact
+#         uses: actions/upload-artifact@v2
+#         with:
+#           name: linux-zip
+#           path: dist/reuseable-sdl-boilerplate-linux.zip
+
+#   create_release:
+#     needs: [build_and_test_windows, build_and_test_macos, build_and_test_linux]
+#     runs-on: ubuntu-latest
+#     timeout-minutes: 60
+
+#     steps:
+#     - name: Checkout repository
+#       uses: actions/checkout@v4
+
+#     - name: Download Windows artifact
+#       uses: actions/download-artifact@v2
+#       with:
+#         name: windows-zip
+#         path: ./dist
+
+#     - name: Download macOS artifact
+#       uses: actions/download-artifact@v2
+#       with:
+#         name: macos-zip
+#         path: ./dist
+
+#     - name: Download Linux artifact
+#       uses: actions/download-artifact@v2
+#       with:
+#         name: linux-zip
+#         path: ./dist
+
+#     - name: Create GitHub Release
+#       id: create_release
+#       uses: actions/create-release@v1
+#       env:
+#         GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+#       with:
+#         tag_name: v1.0.0
+#         release_name: Release v1.0.0
+#         draft: false
+#         prerelease: false
+
+#     - name: Upload Windows Release Asset
+#       uses: actions/upload-release-asset@v1
+#       env:
+#         GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+#       with:
+#         upload_url: ${{ steps.create_release.outputs.upload_url }}
+#         asset_path: ./dist/reuseable-sdl-boilerplate-windows.zip
+#         asset_name: reuseable-sdl-boilerplate-windows.zip
+#         asset_content_type: application/zip
+
+#     - name: Upload macOS Release Asset
+#       uses: actions/upload-release-asset@v1
+#       env:
+#         GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+#       with:
+#         upload_url: ${{ steps.create_release.outputs.upload_url }}
+#         asset_path: ./dist/reuseable-sdl-boilerplate-macos.zip
+#         asset_name: reuseable-sdl-boilerplate-macos.zip
+#         asset_content_type: application/zip
+
+#     - name: Upload Linux Release Asset
+#       uses: actions/upload-release-asset@v1
+#       env:
+#         GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+#       with:
+#         upload_url: ${{ steps.create_release.outputs.upload_url }}
+#         asset_path: ./dist/reuseable-sdl-boilerplate-linux.zip
+#         asset_name: reuseable-sdl-boilerplate-linux.zip
+#         asset_content_type: application/zip

@@ -1,0 +1,6 @@
+# The GitHub Actions workflow files CI/CD costs too much to build the code repo in GitHub after
+# every commit, so we ignore the workflow files. It's for learning purposes only.
+Github/
+
+# Ignore the build directory
+build/

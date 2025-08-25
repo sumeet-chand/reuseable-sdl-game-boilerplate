@@ -1,0 +1,76 @@
+name: Build and test C++ SDL game
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build_and_test_windows:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+
+    - name: Set up MSYS2
+      uses: msys2/setup-msys2@v2
+      with:
+        update: true
+
+    - name: Install dependencies
+      run: |
+        pacman -S --noconfirm mingw-w64-x86_64-cmake mingw-w64-x86_64-make mingw-w64-x86_64-gcc \
+          mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_image mingw-w64-x86_64-SDL2_mixer \
+          mingw-w64-x86_64-SDL2_ttf
+
+    - name: Build for Windows
+      run: |
+        mkdir build
+        cd build
+        cmake -G "MinGW Makefiles"
+        mingw32-make
+
+    - name: Copy dependencies DLLs
+      run: |
+        cp /mingw64/bin/SDL2.dll build/
+        cp /mingw64/bin/SDL2_image.dll build/
+        cp /mingw64/bin/SDL2_mixer.dll build/
+        cp /mingw64/bin/SDL2_ttf.dll build/
+
+  build_and_test_macos:
+    runs-on: macos-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+
+    - name: Install dependencies
+      run: |
+        brew install cmake make gcc boost sdl2 sdl2_image sdl2_mixer sdl2_ttf
+
+    - name: Build for macOS
+      run: |
+        mkdir build
+        cd build
+        cmake ..
+        make
+
+  build_and_test_linux:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+
+    - name: Install build dependencies
+      run: |
+          sudo apt update
+          sudo apt install -y build-essential libmp3lame-dev libopus-dev libvpx-dev libx264-dev libx265-dev libfdk-aac-dev cmake make g++ libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
+
+    - name: Build for Linux
+      run: |
+        mkdir build
+        cd build
+        cmake ..
+        make
